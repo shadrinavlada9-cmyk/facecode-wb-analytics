@@ -64,7 +64,15 @@ cursor = date.fromisoformat(START) + timedelta(days=1)
 while cursor.isoformat() <= latest:
     periods.append((cursor.isoformat(), min((cursor+timedelta(days=6)).isoformat(),latest)))
     cursor += timedelta(days=7)
-a,b = st.selectbox("Период", periods, index=len(periods)-1, format_func=lambda p: " — ".join(p))
+def period_label(period):
+    start,end=map(date.fromisoformat,period)
+    if period==(START,START):
+        return start.strftime('%d.%m.%Y')
+    # Display the calendar week; keep accepted-day calculation/export keys.
+    sunday=start+timedelta(days=6)
+    return start.strftime('%d.%m.%Y')+' — '+sunday.strftime('%d.%m.%Y')
+
+a,b = st.selectbox("Период", periods, index=len(periods)-1, format_func=period_label)
 model = model.for_period(a,b)
 if model.source_qa.get("reference_modified_utc"):
     st.caption("Справочник текущей недели · " + model.source_qa["reference_modified_utc"][:10])
