@@ -76,7 +76,7 @@ if stock_through > b:
 if model.get(a,b,"fbw_stock",stock_through) is not None and model.get(a,b,"fbs_stock",stock_through) is None:
     st.caption("FBS без подтверждения. Оценка в ₽ и счётчик SKU относятся к FBW РФ.")
 covered = sum("funnel_orders_rub" in model.cover[d,d] for d in dates(a,b))
-st.caption("WEEKLY принят" if model.accepted(a,b) else f"DAILY {covered}/{len(dates(a,b))} · недельное закрытие не подтверждено")
+st.caption("WEEKLY принят" if model.accepted(a,b) else f"DAILY · календарное покрытие {covered}/7 · доступные дни {covered}/{len(dates(a,b))} · недельное закрытие не подтверждено")
 if payload["classification_stale"]:
     st.warning("Используется предыдущая принятая классификация.")
 with st.expander("Покрытие источников"):
