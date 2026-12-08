@@ -19,6 +19,7 @@ def stock_through(model,period):
 def filtered(model, articles, memo):
     selected=set(articles)
     scoped=copy(model)
+    scoped._valuation_origin=getattr(model,'_valuation_origin',model)
     def get(a,b,metric,stock_through=None):
         key=a,b,metric,stock_through
         if key not in memo:
@@ -66,7 +67,8 @@ def group_rows(generation,period,prior,paths,allowed,campaign,_model):
 
 
 def load(model,period,prior,paths,allowed=None,campaign=None):
-    generation=tuple(sorted(model.wb_detail['source_snapshots'].items()))
+    from sku_exports import generation as classification_generation
+    generation=classification_generation(model)
     return group_rows(generation,tuple(period),tuple(prior),tuple(paths),tuple(allowed) if allowed is not None else None,campaign,model)
 
 

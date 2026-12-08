@@ -10,10 +10,10 @@ def metadata(payload,root,source_hashes):
     root=Path(root);public=root/'publication/github-demo'
     if (root/'period_classification.py').read_text(encoding='utf-8-sig')!=(public/'period_classification.py').read_text(encoding='utf-8-sig'):
         raise ValueError('Локальная и публичная версии недельной классификации различаются')
-    names=('model.py','runtime_model.py','protected_store.py','release_contract.py','period_classification.py')
+    names=('model.py','runtime_model.py','protected_store.py','release_contract.py','period_classification.py','stock_valuation.py')
     return {'format':1,'contract':CONTRACT,'payload_sha256':checksum(canonical({k:v for k,v in payload.items() if k!='_classification_context'})),
         'reader_files':{name:checksum((public/name).read_bytes()) for name in names},
-        'producer_files':{name:checksum((root/name).read_bytes()) for name in ('update.py','prepare_publish.py','accepted_state.py','classification.py','reference_refresh.py','brand_conflicts.py')},
+        'producer_files':{name:checksum((root/name).read_bytes()) for name in ('update.py','prepare_publish.py','accepted_state.py','classification.py','reference_refresh.py','brand_conflicts.py','stock_valuation.py','wb_product_types.py')},
         # Bind fact snapshots and registry, not mutable QA/journal metadata.
         # A QA-only adoption must not create a different generation at the same release time.
         'source_files':{name:source_hashes[name] for name in ('daily.json','weekly.json','finance_registry.json')}}
@@ -28,12 +28,17 @@ def verify(manifest,payload):
         or value['payload_sha256']!=manifest['payload_sha256']
         or value['payload_sha256']!=checksum(canonical(payload))):
         raise ValueError('Несовместимая версия кода и данных')
-    if set(value['reader_files']) not in ({'model.py','runtime_model.py','protected_store.py','release_contract.py'}, {'model.py','runtime_model.py','protected_store.py','release_contract.py','period_classification.py'}):
+    readers={'model.py','runtime_model.py','protected_store.py','release_contract.py','period_classification.py'}
+    producers={'update.py','prepare_publish.py','accepted_state.py','classification.py','reference_refresh.py','brand_conflicts.py'}
+    if set(value['reader_files']) not in (readers-{'period_classification.py'},readers,readers|{'stock_valuation.py'}):
         raise ValueError('Неполный контроль версии reader')
-    if set(value['producer_files']) not in ({'update.py','prepare_publish.py','accepted_state.py'}, {'update.py','prepare_publish.py','accepted_state.py','classification.py','reference_refresh.py'}, {'update.py','prepare_publish.py','accepted_state.py','classification.py','reference_refresh.py','brand_conflicts.py'}):
+    if set(value['producer_files']) not in ({'update.py','prepare_publish.py','accepted_state.py'},producers-{'brand_conflicts.py'},producers,producers|{'stock_valuation.py','wb_product_types.py'}):
         raise ValueError('Неполный контроль версии producer')
-    if scoped and (set(value['reader_files'])!={'model.py','runtime_model.py','protected_store.py','release_contract.py','period_classification.py'} or set(value['producer_files']) not in ({'update.py','prepare_publish.py','accepted_state.py','classification.py','reference_refresh.py'},{'update.py','prepare_publish.py','accepted_state.py','classification.py','reference_refresh.py','brand_conflicts.py'})):
+    if scoped and (set(value['reader_files']) not in (readers,readers|{'stock_valuation.py'}) or set(value['producer_files']) not in (producers-{'brand_conflicts.py'},producers,producers|{'stock_valuation.py','wb_product_types.py'})):
         raise ValueError('Неполный контроль версии недельной классификации')
+    separated=any('valuation' in e['qa'] for e in manifest.get('controls',{}).get('_classification_context',{}).get('weeks',[]))
+    if separated and ('stock_valuation.py' not in value['reader_files'] or not {'stock_valuation.py','wb_product_types.py'}<=set(value['producer_files'])):
+        raise ValueError('Нет контроля независимых групп оценки и источника WB')
     allowed={'daily.json','weekly.json','finance_registry.json','classification_active.json','classification_previous.json',
              'qa_daily.json','qa_weekly.json','operations/last_daily.json','operations/last_weekly.json','operations/accepted_state.json'}
     if not set(value['source_files'])<=allowed or not {'daily.json','weekly.json','finance_registry.json'}<=set(value['source_files']):
@@ -43,5 +48,5 @@ def verify(manifest,payload):
     return 'COMPATIBLE'
 def cache_namespace(directory):
     directory=Path(directory)
-    names=('model.py','runtime_model.py','period_classification.py','protected_store.py','release_contract.py','runtime_bootstrap.py')
+    names=('model.py','runtime_model.py','period_classification.py','protected_store.py','release_contract.py','runtime_bootstrap.py','stock_valuation.py')
     return CONTRACT+':'+checksum(canonical({n:checksum((directory/n).read_bytes()) for n in names if (directory/n).is_file()}))

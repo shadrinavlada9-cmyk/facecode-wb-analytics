@@ -38,6 +38,9 @@ def validate(context):
         if start.weekday()!=0 or (end-start).days!=6 or epoch['from']<context['cutover'] or (previous and epoch['from']<=previous):
             raise ValueError('Пересекающиеся или некорректные недели классификации')
         previous=epoch['through']
+        if 'valuation' in epoch['qa']:
+            from stock_valuation import validate as validate_valuation
+            validate_valuation(epoch['qa']['valuation'])
         if not isinstance(epoch['mapping'],dict) or any(not isinstance(v,list) or len(v)!=3 or not all(isinstance(x,str) for x in v) for v in epoch['mapping'].values()):
             raise ValueError('Некорректные справочные признаки')
         for item in epoch['catalog'].values():

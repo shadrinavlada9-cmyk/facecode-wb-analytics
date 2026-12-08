@@ -1,4 +1,3 @@
-from session_download import excel_download
 """Bind the selected FACE CODE facts to the accepted WB week renderers."""
 from collections import defaultdict
 from datetime import date, timedelta
@@ -64,6 +63,17 @@ def read_scope(model, a, b, prior, matches, stock_through):
     latest_stocks = model.report(latest_stamp,latest_stamp,STOCK,matches) if latest_stamp else {}
     old = model.report(*prior,METRICS,matches) if previous else {}
     daily = {day:model.report(day,day,METRICS,matches) for day in set(current+previous+list(calendar))}
+    from stock_valuation import context as valuation_context, project as valuation_project
+    separated=bool(valuation_context(model,a,b)[2])
+    valuation_series={}
+    def stock_money(day,scheme,path):
+        key=day,scheme
+        if key not in valuation_series:
+            schemes=("fbw_stock","fbs_stock") if scheme=='total' else (schemes_for[scheme],)
+            valuation_series[key]=valuation_project(model,a,b,day,schemes,matches)
+        values=valuation_series[key]
+        return values.get(path,{'stock_value':D(0)})['stock_value'] if values else None
+    schemes_for={'fbw':'fbw_stock','fbs':'fbs_stock'}
     leading_day = (date.fromisoformat(calendar[0]) - timedelta(days=1)).isoformat()
     if leading_day >= START:
         daily[leading_day] = model.report(leading_day, leading_day, METRICS, matches)
@@ -115,6 +125,8 @@ def read_scope(model, a, b, prior, matches, stock_through):
                     qty = item(daily[d],path,schemes[scheme]) if d in days else None
                     price = share(row[FUNNEL[0]],row[FUNNEL[1]])
                     stock_series[d] = qty if unit == "шт." or qty is None or not qty else (qty*price if price is not None else None)
+                    if separated and unit=='₽' and qty is not None:
+                        stock_series[d]=stock_money(d,scheme,path)
                 avg = mean(stock_series.values())
                 delta = diff(stock_series[current[-1]],stock_series[current[0]])
                 stocks[scheme,unit] = {**stock_series,"Среднее":avg,detail.DELTA:delta,
@@ -125,6 +137,8 @@ def read_scope(model, a, b, prior, matches, stock_through):
                     prior_day = (date.fromisoformat(d)-timedelta(days=1)).isoformat()
                     qty = item(daily[prior_day],path,schemes[scheme]) if prior_day in daily else None
                     stocks[scheme,unit][detail.DAY_PRIOR+d] = qty if unit == "шт." or qty is None or not qty else (qty*price if price is not None else None)
+                    if separated and unit=='₽' and qty is not None:
+                        stocks[scheme,unit][detail.DAY_PRIOR+d]=stock_money(prior_day,scheme,path)
                 rec[detail._stock_metrics(scheme,unit)] = avg
                 if unit == "шт.":
                     rec[detail._stock_change(scheme)+", шт."] = delta
@@ -215,6 +229,14 @@ def group(report, index):
             rows[label].append(row)
     result = {label:{m:confirmed_sum(r.get(m) for r in leaves) for m in (*METRICS,*STOCK,"stock_total","stock_value","sku_gt10")}
               for label,leaves in rows.items()}
+    if 'valuation_known_qty' in report.get((),{}):
+        # Preserve the recognized partial cost; unknown prices retain explicit coverage.
+        for label,leaves in rows.items():
+            values=[r['stock_value'] for r in leaves if r.get('stock_value') is not None]
+            result[label]['stock_value']=sum(values,D(0)) if values else None
+            known=sum((r.get('valuation_known_qty',D(0)) for r in leaves),D(0))
+            units=sum((r.get('valuation_units',D(0)) for r in leaves),D(0))
+            result[label]['stock_price_coverage']=known/units*100 if units else None
     if () in report:
         result["ИТОГО"] = report[()]
     return result
@@ -427,8 +449,8 @@ def render_week(model, adapted, matches=lambda path: True):
     def workbook():
         return week_export(model,(a,b),(previous[0],previous[-1]) if previous else (a,b),export_paths,
                            list(sheets.items()),f"FACE CODE · {a} — {b}",status,table7_sheets,table6_sort,table6_ascending)
-    with download_slot:
-        excel_download("⬇ Скачать Excel принятой недели", workbook(), f"FACE_CODE_WEEK_{a}_{b}.xlsx")
+    download_slot.download_button("⬇ Скачать Excel принятой недели",workbook,f"FACE_CODE_WEEK_{a}_{b}.xlsx",
+                       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",key="wb_week_export",on_click='ignore')
 
 
 

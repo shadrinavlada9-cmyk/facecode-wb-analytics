@@ -83,7 +83,7 @@ def cards(model, period, path, matches, campaign=None, allowed_articles=None):
         nm = ids[0] if len(ids) == 1 else None
         row = {
             NM: nm, SELLER: article, "ЦМ": ", ".join(mapping.get("cm", [])) or None,
-            "Сопоставление": "Подтверждено" if nm else UNMATCHED,
+            "Сопоставление": "Не сопоставлено" if path[2] == "Не сопоставлено" else "Подтверждено" if nm else UNMATCHED,
             "Коллекция": path[0], "Гендер": path[1], "Тип товара": path[2],
         }
         for metric, values in metrics.items():

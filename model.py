@@ -29,6 +29,7 @@ def confirmed_sum(values):
 
 
 class Analytics:
+
     def for_period(self, a, b=None):
         from period_classification import view
         return view(self,a,b)
@@ -65,7 +66,8 @@ class Analytics:
     def attributes(self, article, metric=None):
         if not article and metric in ADS + MEDIA:
             return ("Не распределено",)*3
-        return tuple(self.mapping.get(article, (UNKNOWN,)*3))
+        default = (UNKNOWN, UNKNOWN, "Не сопоставлено") if self.source_qa.get('product_types') else (UNKNOWN,)*3
+        return tuple(self.mapping.get(article, default))
 
     def path_values(self, data, metric, paths, matches):
         if data is None:
@@ -94,10 +96,10 @@ class Analytics:
                 if m in row:
                     row[label] = ratio(row[m], result[()][m])
         if set(STOCK + FUNNEL[:2]) <= grouped.keys():
-            self.value_stock(result, leaves, stock_through or b, matches)
+            self.value_stock(result, leaves, stock_through or b, matches, (a,b))
         return result
 
-    def value_stock(self, result, leaves, through, matches):
+    def value_stock(self, result, leaves, through, matches, period=None):
         values = defaultdict(list)
         known = defaultdict(lambda: ZERO)
         units = defaultdict(lambda: ZERO)
@@ -112,6 +114,13 @@ class Analytics:
                 if matches(path):
                     for level in range(4):
                         sku[path[:level]] += count
+        if period:
+            from stock_valuation import apply
+            if apply(self, result, period, through, matches):
+                for path, row in result.items():
+                    row["sku_gt10"] = (sku[path] if valid and through not in
+                                       getattr(self, "unverified_fbw_sku_dates", set()) else None)
+                return
         for p in leaves:
             row = result[p]
             qty = confirmed_sum(row[k] for k in base)

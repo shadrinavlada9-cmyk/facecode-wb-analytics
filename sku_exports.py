@@ -14,7 +14,10 @@ DIMS=('Коллекция','Гендер','Тип товара')
 
 
 def generation(model):
-    return tuple(sorted(model.wb_detail['source_snapshots'].items()))
+    types=model.source_qa.get('product_types',{})
+    return (tuple(sorted(model.wb_detail['source_snapshots'].items())),
+            types.get('parser'),types.get('template_sha256'),
+            model.source_qa.get('valuation',{}).get('sha256'))
 
 
 @st.cache_data(show_spinner=False,max_entries=12)
@@ -41,6 +44,8 @@ def bundle(revision,period,prior,paths,_model):
     batch=copy(model)
     batch.mapping={uid:('_WB',uid,'_') for uid in by_uid}
     batch.classification_context=None  # UID aggregation has its own map; never replace it with product labels.
+    batch._valuation_origin=getattr(model,'_valuation_origin',model)
+    batch._valuation_articles={uid:card[S.SELLER].split(', ') for uid,card in by_uid.items()}
     grouped={}
     def get(a,b,metric,through=None):
         key=a,b,metric,through
