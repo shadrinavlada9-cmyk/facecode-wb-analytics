@@ -2,9 +2,9 @@
   "schema_version": 2,
   "dataset": "protected-private-runtime",
   "entrypoint": "streamlit_app.py",
-  "release": "TABLE6-WB-VALUATION-SPLIT",
+  "release": "CENTRAL-PRODUCT-IDENTITY-20261211",
   "files": {
-    ".gitignore": "6f53e276f5444b6634ae43979369a2fcd251e97409a92cf0ead68c1fdc9509cf",
+    ".gitignore": "8299327fcb7c961cdaa1c383fb611657a063ec773356977a8d9483bb3dc40f4c",
     ".streamlit/config.toml": "1b7608bf8396095ef4fd39cb499ec99065d6a35c0d0c0f1116f74bbf63108482",
     "access.py": "1d7f74d27cb782f877ca641a50fa4901f3c2c31131c46121aaeee93ee392c69e",
     "analytics_calendar.py": "254b9adab06692ecc372cccd9107a44508320355742b099c1c8730000edf898f",
@@ -24,7 +24,7 @@
     "runtime_model.py": "7605a042b12957e10c3a42e25eabe8405c579a5eaef928e11709663a4897b1fa",
     "session_download.py": "03ae3a5aa2c4448833e89295be00122b5463c0a9c522efa4df92d7a7f070e181",
     "sku_data.py": "c8f57e15582af389b995d1dfb46352dbf2b72d8ebd0ac69c112d3e5993cda2e6",
-    "sku_exports.py": "b3b1e8b2a37ee567056c99e58a11406db504065437b022d8a17c769bff084dee",
+    "sku_exports.py": "a9aaa600afa20cde9034ae40f2c46c3f02c8b1f9e88afbee5f9a9ae1253eaed7",
     "sku_inline.py": "262e167963b2c0d8eeec508a07bd5c8c6e48dbd2b5ca380ed1603a0b46e8e0f2",
     "sku_view.py": "2966159123e1203146c7806fc24bf49e5495f29901a7676b326d404c5496dc0a",
     "streamlit_app.py": "3c6b1972912094ad080c715731d470eb936a0039342dc879472d84929162639d",
@@ -34,9 +34,10 @@
     "week_attention.py": "c1afabb0cd0776f6f59e7147b5307f1fcccc413d084ee2836cd026074d8ea343",
     "week_controls.py": "b7d78de4f935005725947078aed5d2b71654dde56deab4172476feeec7cda5e4",
     "week_detail.py": "2bd30745e019caf19fccd2a2d322c02a7db90f3f1f3e4509fc5df33b90ff4fd4",
-    "release_contract.py": "989ec4d87a9f119d48bda1cd4fc5f7a4e25a49d29c186b6893f94708e03b2ebb",
-    "period_classification.py": "29987f3350a76321e949bf12b89d428f266bd904c610ecbaeea2a48ae5eeae6a",
+    "release_contract.py": "4c222b776cdc744a4edbb0ec1b5c84d902756459fe1b829701aa0814429aec43",
+    "period_classification.py": "b6f0bdca3388bb0df819afa0447d29043e28e3232b46779f5b151634984f5136",
     "runtime_bootstrap.py": "9160c766e8819c3533debd9445a71be645806baa80db6a3cd760b216906fb9ce",
-    "stock_valuation.py": "f5c2c39e51b269bff3ab9404c3e50ac7f12aebaf1109ee82916508ec00996bb6"
+    "stock_valuation.py": "f5c2c39e51b269bff3ab9404c3e50ac7f12aebaf1109ee82916508ec00996bb6",
+    "product_identity.py": "e9f016cb0df7de69b807e20a5d3daa996d0a1a3ee44e6e8b1baa7c798823c5d1"
   }
 }

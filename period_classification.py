@@ -5,6 +5,11 @@ from datetime import date
 
 CONTEXT_KEY='_classification_context'
 
+def alias_mapping(mapping,catalog,valuation):
+    from product_identity import resolve_paths
+    return resolve_paths(mapping,catalog,valuation,strict=True)[0]
+
+
 def reject_conflicted_payload(payload,context):
     import re
     policy=context.get('brand_conflicts',{'items':[]})
@@ -33,6 +38,9 @@ def validate(context):
     date.fromisoformat(history['fact_end']);date.fromisoformat(history['stock_end'])
     previous=None
     for epoch in context['weeks']:
+        if 'identity' in epoch['qa']:
+            from product_identity import VERSION
+            if epoch['qa']['identity'].get('version')!=VERSION:raise ValueError('Unsupported product identity version')
         if set(epoch)!={'from','through','mapping','catalog','qa'}:raise ValueError('Неполная недельная классификация')
         start=date.fromisoformat(epoch['from']);end=date.fromisoformat(epoch['through'])
         if start.weekday()!=0 or (end-start).days!=6 or epoch['from']<context['cutover'] or (previous and epoch['from']<=previous):
@@ -65,11 +73,24 @@ def view(model,a,b=None):
     history=context['history']
     if epoch:
         from fc_format import GENDER
-        result.mapping={art:(v[0],GENDER.get(v[1],v[1]),v[2]) for art,v in epoch['mapping'].items()}
+        from product_identity import EFFECTIVE_FROM,catalog_view
+        # Context epochs are immutable. Reuse their derived identity index across
+        # metrics/exports, not across different accepted contexts or rule functions.
+        cache=getattr(model,'_identity_views',None)
+        if cache is None:cache={};model._identity_views=cache
+        key=(id(epoch),id(alias_mapping))
+        if key not in cache:
+            mapped={art:(v[0],GENDER.get(v[1],v[1]),v[2]) for art,v in epoch['mapping'].items()}
+            identity_catalog=epoch['catalog']
+            if epoch['from']>=EFFECTIVE_FROM:
+                identity_catalog,_=catalog_view(epoch['catalog'])
+                mapped=alias_mapping(mapped,identity_catalog,epoch['qa'].get('valuation',{}))
+            cache[key]=(mapped,identity_catalog)
+        result.mapping,identity_catalog=cache[key]
     else:result.mapping=history['mapping_published'] if published else legacy_mapping
     result.source_qa=epoch['qa'] if epoch else legacy_qa
     detail=dict(getattr(model,'wb_detail',{}))
-    detail['catalog']=epoch['catalog'] if epoch else history['catalog_published' if published else 'catalog_local']
+    detail['catalog']=identity_catalog if epoch else history['catalog_published' if published else 'catalog_local']
     if not epoch:detail['source_snapshots']=history['sources_published' if published else 'sources_local']
     result.wb_detail=detail
     if effective<context['cutover']:

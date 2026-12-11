@@ -7,6 +7,7 @@ import json
 import streamlit as st
 import sku_data as S
 import sku_inline as I
+from product_identity import fingerprint as identity_fingerprint
 
 NM='Номер WB'
 LIMIT=1048573
@@ -15,7 +16,7 @@ DIMS=('Коллекция','Гендер','Тип товара')
 
 def generation(model):
     types=model.source_qa.get('product_types',{})
-    return (tuple(sorted(model.wb_detail['source_snapshots'].items())),
+    return (identity_fingerprint(),tuple(sorted(model.wb_detail['source_snapshots'].items())),
             types.get('parser'),types.get('template_sha256'),
             model.source_qa.get('valuation',{}).get('sha256'))
 

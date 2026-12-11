@@ -35,3 +35,4 @@
 !/sku_exports.py
 !/runtime_bootstrap.py
 !/stock_valuation.py
+!/product_identity.py
