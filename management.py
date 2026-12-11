@@ -22,6 +22,32 @@ def divide(a,b,factor=1):
     return a/b*factor if a is not None and b is not None and b>0 else None
 
 
+
+class _ProductValues(dict):
+    def __init__(self,values,aliases):super().__init__(values);self.aliases=aliases
+    def __getitem__(self,key):return super().__getitem__(self.aliases.get(key,key))
+    def get(self,key,default=None):return super().get(self.aliases.get(key,key),default)
+
+def _product_aliases(model):
+    catalog=getattr(model,'wb_detail',{}).get('catalog',{})
+    last=max((r.get('period_end',r.get('period_start','')) for r in model.records if r['kind']=='funnel'),default='')
+    if not catalog or last<EFFECTIVE_FROM:return {}
+    cached=getattr(model,'_management_product_aliases',None)
+    if cached and cached[0]==id(catalog):return cached[1]
+    from product_identity import catalog_view
+    view,_=catalog_view(catalog);groups=defaultdict(list)
+    for article,item in view.items():
+        if len(item['nm_ids'])==1:groups[item['nm_ids'][0]].append(article)
+    aliases={a:min(articles) for articles in groups.values() for a in articles}
+    model._management_product_aliases=(id(catalog),aliases)
+    return aliases
+
+def _product_values(model,values):
+    if values is None:return None
+    aliases=_product_aliases(model);totals=defaultdict(D)
+    for article,value in values.items():totals[aliases.get(article,article)]+=value
+    return _ProductValues(totals,aliases)
+
 def demand(model):
     end = max((r["period_start"] for r in model.records if r["kind"]=="funnel" and r["facts"]["articles"]),default=None)
     if end is None:
@@ -34,7 +60,7 @@ def demand(model):
             return start,end,None
         for article, value in values.items():
             totals[article] += value
-    return start,end,dict(totals)
+    return start,end,_product_values(model,totals)
 
 
 def inventory(model):
@@ -42,6 +68,7 @@ def inventory(model):
     stamp = max((day for day,_ in model.stock),default=None)
     fbw = model.get(stamp,stamp,"fbw_stock") if stamp else None
     fbs = model.get(stamp,stamp,"fbs_stock") if stamp else None
+    fbw,fbs=(_product_values(model,values) for values in (fbw,fbs))
     items = {}
     for article in sorted((fbw or {}).keys() | (fbs or {}).keys() | (orders or {}).keys()):
         qty = orders.get(article,D(0)) if orders is not None else None
@@ -53,7 +80,7 @@ def inventory(model):
         items[article] = {"Заказы за 7 дней, шт.":qty,"FBW, шт.":warehouse,"FBS, шт.":seller,
                           "H7 по FBW, дней":divide(warehouse,qty,7),"H7 по FBW + FBS, дней":divide(total,qty,7),
                           "Снимок склада":stamp,"Статус H7":status}
-    return start,end,stamp,items
+    return start,end,stamp,_ProductValues(items,_product_aliases(model))
 
 
 def xway(model,period,matches):
