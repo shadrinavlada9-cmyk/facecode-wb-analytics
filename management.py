@@ -5,6 +5,7 @@ from decimal import Decimal as D
 from statistics import median
 
 from model import FUNNEL, number
+from product_identity import nm_key, resolve_paths, EFFECTIVE_FROM
 from analytics_calendar import AD_START, dates
 
 FIELDS = ("xway_spend","ad_orders_rub","ad_orders_qty","ad_shows","ad_clicks","ad_carts")
@@ -73,7 +74,7 @@ def xway(model,period,matches):
         for row in rec["facts"]["rows"]:
             if row["brand_key"]!="FACECODE":
                 continue
-            key = row["wb_campaign_id"],str(row["nm_id"] or "")
+            key = row["wb_campaign_id"],nm_key(row["nm_id"]) or ""
             if not all(key) or key in seen:
                 return {}, "Повтор или неполный ключ WB ID × артикул WB в XWAY."
             seen.add(key)
@@ -83,10 +84,15 @@ def xway(model,period,matches):
     for (cid,nm), rows in groups.items():
         _, latest = rows[-1]
         article = latest["article"]
-        # Disagreement in the seller key blocks the recommendation for the affected card.
-        if any(row["article"]!=article for _,row in rows):
-            continue
-        attrs = model.attributes(article)
+        if a >= EFFECTIVE_FROM:
+            # Explicit WB nmID identifies the product across days. Raw rows stay intact.
+            aliases={row['article'] for _,row in rows}
+            resolved,_=resolve_paths({key:model.attributes(key) for key in aliases},
+                                     {key:{'nm_ids':[nm]} for key in aliases})
+            attrs=resolved[article]
+        else:
+            if any(row['article']!=article for _,row in rows):continue
+            attrs=model.attributes(article)
         sums = {}
         for field in FIELDS:
             values = [number(row.get(field)) for _,row in rows]

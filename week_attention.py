@@ -211,6 +211,7 @@ def render(model,records,current,previous,matches=None):
                 st.caption(warning)
             context=(model,a,b or a,matches or (lambda p:True))
             render_cards(rows[:5],name,context,'attention_top_'+name)
+            selected=[]
             if rows:
                 with st.expander(f"Подробности и фильтр · {len(rows)}"):
                     search=st.text_input("Группа, артикул или ID кампании",key=f"attention_filter_{name}").strip().lower()
@@ -222,13 +223,13 @@ def render(model,records,current,previous,matches=None):
                         render_cards(selected[(offset-1)*10:offset*10],name,context,'attention_full_'+name)
                     else:
                         st.caption("Нет совпадений по фильтру.")
-                from sku_exports import attention_export
-                import sku_data
-                export_groups[name]=selected
-                export_paths=tuple(sku_data.paths(model,matches or (lambda _:True)))
-                def payload(chosen=tuple(selected),category=name,paths=export_paths):
-                    return attention_export(model,a,b or a,paths,chosen,category,{"Периоды":analysis,"Источник H7":stock_note})
-                excel_download(f"Скачать Excel · {name}", payload(), f"FACE_CODE_{name}_{a[0]}_{a[1]}.xlsx")
+            from sku_exports import attention_export
+            import sku_data
+            export_groups[name]=selected
+            export_paths=tuple(sku_data.paths(model,matches or (lambda _:True)))
+            def payload(chosen=tuple(selected),category=name,paths=export_paths):
+                return attention_export(model,a,b or a,paths,chosen,category,{"Периоды":analysis,"Источник H7":stock_note})
+            excel_download(f"Скачать Excel · {name}", payload(), f"FACE_CODE_{name}_{a[0]}_{a[1]}.xlsx")
     return {name:export_groups.get(name,[]) for name in groups}
 
 

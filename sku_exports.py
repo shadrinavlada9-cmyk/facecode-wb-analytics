@@ -310,6 +310,10 @@ def advice_values(item,parent,fields):
 def attention_export(model,period,prior,paths,parents,section,metadata):
     from sku_view import frame
     from promotion_excel import excel
+    if not parents:
+        import pandas as pd
+        return excel([(section,pd.DataFrame(columns=["Объект","Группа","Сигнал","Что проверить"]))],
+                     {**metadata,"Результат":"Нет подтверждённых случаев по выбранному условию."})
     if not model.wb_detail["catalog"]:
         return excel([(section,frame(parents))],metadata)
     items=load(model,period,prior,paths);selected={};expanded=[];levels=[];campaign_rows=[];campaigns=defaultdict(set)
