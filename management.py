@@ -48,7 +48,15 @@ def _product_values(model,values):
     for article,value in values.items():totals[aliases.get(article,article)]+=value
     return _ProductValues(totals,aliases)
 
+def _inventory_scope(model):
+    # Bare producer models have no wb_detail. Both producer and runtime must
+    # select the same accepted period catalog before joining orders and stock.
+    end=max((r.get('period_end',r.get('period_start','')) for r in model.records if r['kind']=='funnel'),default=None)
+    return model.for_period(end,end) if end and hasattr(model,'for_period') else model
+
+
 def demand(model):
+    model=_inventory_scope(model)
     end = max((r["period_start"] for r in model.records if r["kind"]=="funnel" and r["facts"]["articles"]),default=None)
     if end is None:
         return None, None, {}
@@ -64,6 +72,7 @@ def demand(model):
 
 
 def inventory(model):
+    model=_inventory_scope(model)
     start,end,orders = demand(model)
     stamp = max((day for day,_ in model.stock),default=None)
     fbw = model.get(stamp,stamp,"fbw_stock") if stamp else None
